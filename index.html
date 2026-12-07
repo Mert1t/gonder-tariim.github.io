@@ -162,23 +162,27 @@
     </style>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
-        import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+       // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
-        // BURAYA KENDİ FIREBASE AYARLARINIZI YAPIŞTIRIN
-        const firebaseConfig = {
-             apiKey: "AIzaSyDMZIjB3EvO3S1Ulrq6-NghyMqURS_UIkY",
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyDMZIjB3EvO3S1Ulrq6-NghyMqURS_UIkY",
   authDomain: "yeni-ciftlik-proje-353fa.firebaseapp.com",
   projectId: "yeni-ciftlik-proje-353fa",
   storageBucket: "yeni-ciftlik-proje-353fa.firebasestorage.app",
   messagingSenderId: "235995534825",
   appId: "1:235995534825:web:96e9c8ab52ac513046a778",
   measurementId: "G-1F11VWW4JF"
-        };
+};
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const docRef = doc(db, "ciftlik", "veriler");
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
 
         onSnapshot(docRef, (docSnap) => {
             if (docSnap.exists()) {
