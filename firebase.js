@@ -2,15 +2,15 @@
         import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
         // BURAYA KENDİ FIREBASE AYARLARINIZI YAPIŞTIRIN
-        const firebaseConfig = {
-           apiKey : "AIzaSyDy5Jto3JyCU_4HylWFRUA9VRdpNrgDFJU" , 
-  authDomain : "ciftlik-takip-sistemi-306e2.firebaseapp.com" , 
-  projectId : "çiftlik-takip-sistemi-306e2" , 
-  storageBucket : "ciftlik-takip-sistemi-306e2.firebasestorage.app" , 
-  messagingSenderId : "507119272556" , 
-  appId : "1:507119272556:web:d54c1fabda480d27760e49" , 
-  ölçümId : "G-27PXMR06FP"
-        };
+      const firebaseConfig = {
+    apiKey: "AIzaSyC-owSKuB0OxGKSIrQWIXjzrtC4YNwGmsg",
+    authDomain: "ciftlik-takip-c7f37.firebaseapp.com",
+    projectId: "ciftlik-takip-c7f37",
+    storageBucket: "ciftlik-takip-c7f37.firebasestorage.app",
+    messagingSenderId: "983765734769",
+    appId: "1:983765734769:web:b3a8ff87bf9d6078ad92d0",
+    measurementId: "G-KEDEY812MB"
+  };
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
