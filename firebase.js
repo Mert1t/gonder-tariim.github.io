@@ -3,13 +3,13 @@
 
         // BURAYA KENDİ FIREBASE AYARLARINIZI YAPIŞTIRIN
         const firebaseConfig = {
-            apiKey: "AIzaSyD2MgMS7BuQDxay8SVwNxJiRUNF0hQA_1g",
-  authDomain: "ciftlik-takip-34d8a.firebaseapp.com",
-  projectId: "ciftlik-takip-34d8a",
-  storageBucket: "ciftlik-takip-34d8a.firebasestorage.app",
-  messagingSenderId: "1019562274117",
-  appId: "1:1019562274117:web:85464497476022e170a22c",
-  measurementId: "G-ZXX21167XY"
+           apiKey : "AIzaSyDy5Jto3JyCU_4HylWFRUA9VRdpNrgDFJU" , 
+  authDomain : "ciftlik-takip-sistemi-306e2.firebaseapp.com" , 
+  projectId : "çiftlik-takip-sistemi-306e2" , 
+  storageBucket : "ciftlik-takip-sistemi-306e2.firebasestorage.app" , 
+  messagingSenderId : "507119272556" , 
+  appId : "1:507119272556:web:d54c1fabda480d27760e49" , 
+  ölçümId : "G-27PXMR06FP"
         };
 
         const app = initializeApp(firebaseConfig);
