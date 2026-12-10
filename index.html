@@ -162,15 +162,15 @@
     </style>
 
     <script type="module">
-       // Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
+     // İhtiyaç duyduğunuz SDK'lardan gerekli fonksiyonları içe aktarın.
+"firebase/app " dosyasından initializeApp'i içe aktarın ;   
+" firebase /analytics" adresinden getAnalytics'i içe aktarın ;   
+// TODO: Kullanmak istediğiniz Firebase ürünleri için SDK'ları ekleyin
 // https://firebase.google.com/docs/web/setup#available-libraries
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
+// Web uygulamanızın Firebase yapılandırması
+// Firebase JS SDK v7.20.0 ve sonrası için measurementId isteğe bağlıdır.
+sabit firebaseConfig = { 
   apiKey : "AIzaSyDy5Jto3JyCU_4HylWFRUA9VRdpNrgDFJU" , 
   authDomain : "ciftlik-takip-sistemi-306e2.firebaseapp.com" , 
   projectId : "çiftlik-takip-sistemi-306e2" , 
@@ -179,6 +179,10 @@ const firebaseConfig = {
   appId : "1:507119272556:web:d54c1fabda480d27760e49" , 
   ölçümId : "G-27PXMR06FP" 
 };
+
+// Firebase'i başlat
+const app = initializeApp ( firebaseConfig );
+const analytics = getAnalytics ( app );
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
