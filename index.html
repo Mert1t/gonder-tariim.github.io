@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Çiftlik & Parsel Takip Paneli</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+        // BURAYA KENDİ FIREBASE AYARLARINIZI YAPIŞTIRIN
+        const firebaseConfig = {
+             apiKey: "AIzaSyDPGMSx0KptsI_SL0K7NLMOkCcwWmFDOJQ",
+  authDomain: "yeni-ciftlik-proje.firebaseapp.com",
+  projectId: "yeni-ciftlik-proje",
+  storageBucket: "yeni-ciftlik-proje.firebasestorage.app",
+  messagingSenderId: "25544383545",
+  appId: "1:25544383545:web:2b6ecd66614d0f5d0241e8",
+  measurementId: "G-21DEW2L4JN"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const docRef = doc(db, "ciftlik", "veriler");
+
+        onSnapshot(docRef, (docSnap) => {
+            if (docSnap.exists()) {
+                window.farmData = docSnap.data().list || [];
+            } else {
+                window.farmData = [];
+            }
+            window.renderFarmGrid();
+            window.renderGlobalSummary();
+            if (window.currentSelectedFieldId) {
+                const field = window.farmData.find(f => f.id === window.currentSelectedFieldId);
+                if (field) window.renderFieldDetails(field);
+            }
+        });
+
+        window.saveToCloud = async function() {
+            try {
+                await setDoc(docRef, { list: window.farmData });
+            } catch (e) {
+                console.error("Bulut kaydetme hatası: ", e);
+            }
+        };
+    </script>
+</head>
+<body>
+
+<div class="container">
+    <header class="main-brand-header">
+    <div class="brand-container">
+        <div class="brand-logo-icon">🌾</div>
+        <div class="brand-text">
+            <h1 class="brand-title">GÖNDER ÇİFTLİĞİ</h1>
+            <p class="brand-subtitle"><span class="status-dot"></span> Tarımsal İşletme & Arazi Yönetim Sistemi</p>
+        </div>
+    </div>
+    <button class="btn btn-primary" onclick="openNewFieldModal()">+ Yeni Tarla Ekle</button>
+</header>
+
+    <div class="summary-bar">
+        <div class="summary-card">
+            <span>Toplam Arazi</span>
+            <h2 id="farmTotalArea">0 Da</h2>
+        </div>
+        <div class="summary-card">
+            <span>Toplam Gelir</span>
+            <h2 class="text-green" id="farmTotalIncome">0 ₺</h2>
+        </div>
+        <div class="summary-card">
+            <span>Toplam Gider</span>
+            <h2 class="text-red" id="farmTotalExpense">0 ₺</h2>
+        </div>
+        <div class="summary-card">
+            <span>Net Kâr</span>
+            <h2 class="text-primary" id="farmNetProfit">0 ₺</h2>
+        </div>
+    </div>
+
+    <div class="section-header">
+        <h2>📍 Tarlalarım</h2>
+    </div>
+
+    <div class="field-grid" id="fieldGrid"></div>
+</div>
+
+<!-- MODAL 1: YENİ TARLA EKLE -->
+<div class="modal-overlay" id="newFieldModal">
+    <div class="modal-container" style="max-width: 480px;">
+        <div class="modal-header">
+            <h2>Yeni Tarla Kaydı</h2>
+            <button class="modal-close" onclick="closeNewFieldModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form onsubmit="saveNewField(event)">
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label>Tarla Adı *</label>
+                    <input type="text" id="newFieldName" placeholder="Örn: Dereboyu Tarlası" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                    <div class="form-group">
+                        <label>Alan (Dönüm / Dekar) *</label>
+                        <input type="number" id="newFieldArea" placeholder="Örn: 45" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Ekim Durumu *</label>
+                        <select id="newFieldCrop">
+                            <option value="Pancar">Pancar</option>
+                            <option value="Nohut">Nohut</option>
+                            <option value="Buğday (Makarnalik)">Buğday (Makarnalik)</option>
+                            <option value="Buğday (Ekmeklik)">Buğday (Ekmeklik)</option>
+                            <option value="Arpa">Arpa</option>
+                            <option value="Kiraya Verildi">Kiraya Verildi</option>
+                            <option value="Nadas / Boş">Nadas / Boş</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label>🗺️ Parsel Sorgu veya Harita Linki</label>
+                    <input type="url" id="newFieldMapUrl" placeholder="Parsel sorgudan veya haritadan aldığınız linki yapıştırın">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px;">Tarlayı Kaydet</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: TARLA DÜZENLEME MODALI (TOP MODAL) -->
+<div class="modal-overlay top-modal" id="editFieldModal">
+    <div class="modal-container" style="max-width: 480px;">
+        <div class="modal-header">
+            <h2>Tarla Bilgilerini Düzenle</h2>
+            <button class="modal-close" onclick="closeEditFieldModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form onsubmit="saveEditedField(event)">
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label>Tarla Adı *</label>
+                    <input type="text" id="editFieldName" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                    <div class="form-group">
+                        <label>Alan (Dönüm / Dekar) *</label>
+                        <input type="number" id="editFieldArea" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Ekim Durumu *</label>
+                        <select id="editFieldCrop">
+                            <option value="Pancar">Pancar</option>
+                            <option value="Nohut">Nohut</option>
+                            <option value="Buğday (Makarnalik)">Buğday (Makarnalik)</option>
+                            <option value="Buğday (Ekmeklik)">Buğday (Ekmeklik)</option>
+                            <option value="Arpa">Arpa</option>
+                            <option value="Kiraya Verildi">Kiraya Verildi</option>
+                            <option value="Nadas / Boş">Nadas / Boş</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label>🗺️ Parsel Sorgu veya Harita Linki</label>
+                    <input type="url" id="editFieldMapUrl">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px;">Değişiklikleri Kaydet</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: SAHA İŞLEMİ DÜZENLEME MODALI (TOP MODAL) -->
+<div class="modal-overlay top-modal" id="editOpModal">
+    <div class="modal-container" style="max-width: 500px;">
+        <div class="modal-header">
+            <h2>Uygulama Kaydını Düzenle</h2>
+            <button class="modal-close" onclick="closeEditOpModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form onsubmit="saveEditedOp(event)">
+                <input type="hidden" id="editOpId">
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label>Tarih *</label>
+                    <input type="date" id="editOpDate" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                    <div class="form-group">
+                        <label>Tohum Cinsi</label>
+                        <input type="text" id="editOpSeedType">
+                    </div>
+                    <div class="form-group">
+                        <label>Tohum (Dönüme Kg)</label>
+                        <input type="number" id="editOpSeedPerDa" step="0.1">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                    <div class="form-group">
+                        <label>Katı Gübre Cinsi</label>
+                        <input type="text" id="editOpFertType">
+                    </div>
+                    <div class="form-group">
+                        <label>Katı Gübre (Dönüme Kg)</label>
+                        <input type="number" id="editOpFertPerDa" step="0.1">
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label>Sıvı/Yaprak Gübresi</label>
+                    <input type="text" id="editOpLiquidFert">
+                </div>
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label>İlaçlama Notu</label>
+                    <input type="text" id="editOpPesticide">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px;">Kaydı Güncelle</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 4: FİNANS DÜZENLEME MODALI (TOP MODAL) -->
+<div class="modal-overlay top-modal" id="editFinModal">
+    <div class="modal-container" style="max-width: 500px;">
+        <div class="modal-header">
+            <h2>Gelir / Gider Kaydını Düzenle</h2>
+            <button class="modal-close" onclick="closeEditFinModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form onsubmit="saveEditedFin(event)">
+                <input type="hidden" id="editFinId">
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label>Tarih *</label>
+                    <input type="date" id="editFinDate" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                    <div class="form-group">
+                        <label>İşlem Türü *</label>
+                        <select id="editFinType" required onchange="handleEditFinanceTypeChange()">
+                            <option value="Gelir">Gelir (+)</option>
+                            <option value="Gider">Gider (-)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Kategori *</label>
+                        <select id="editFinCategory" required onchange="handleEditCategoryChange()"></select>
+                    </div>
+                </div>
+
+                <div id="groupEditCropKg" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                    <div class="form-group">
+                        <label>Satılan Miktar (Kg)</label>
+                        <input type="number" id="editFinCropKg" step="1" oninput="calculateEditCropTotal()">
+                    </div>
+                    <div class="form-group">
+                        <label>Kg Satış Fiyatı (₺)</label>
+                        <input type="number" id="editFinCropPrice" step="0.01" oninput="calculateEditCropTotal()">
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label>Açıklama *</label>
+                    <input type="text" id="editFinDesc" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label>Toplam Tutar (₺) *</label>
+                    <input type="number" id="editFinAmount" step="0.01" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px;">Değişiklikleri Kaydet</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 5: TARLA DETAY DEFTERİ -->
+<div class="modal-overlay" id="fieldDetailModal">
+    <div class="modal-container">
+        <div class="modal-header">
+            <div>
+                <h2 id="modalFieldTitle">Tarla Detayı</h2>
+                <p style="font-size: 12px; color: var(--text-muted);" id="modalFieldSub">45 Dönüm • Pancar</p>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                <a id="btnParselSorgu" class="btn btn-tkgm" target="_blank" style="font-size: 12px; padding: 7px 10px;">🗺️ Parsel Sorgu'da Aç</a>
+                <button class="btn btn-warning" style="font-size: 12px; padding: 7px 10px;" onclick="openEditFieldModal()">✏️ Düzenle</button>
+                <button class="btn btn-danger" style="padding: 7px 10px; font-size: 12px;" onclick="deleteCurrentField()">Sil</button>
+                <button class="modal-close" onclick="closeFieldDetailModal()">&times;</button>
+            </div>
+        </div>
+        
+        <div class="modal-body">
+            <div class="field-stats-grid">
+                <div class="f-stat">
+                    <span>Durum</span>
+                    <h3 id="fStatCrop">Pancar</h3>
+                </div>
+                <div class="f-stat">
+                    <span>Hasat</span>
+                    <h3 id="fStatHarvest">0 Ton</h3>
+                </div>
+                <div class="f-stat">
+                    <span>Tarla Geliri</span>
+                    <h3 class="text-green" id="fStatIncome">0 ₺</h3>
+                </div>
+                <div class="f-stat">
+                    <span>Tarla Masrafı</span>
+                    <h3 class="text-red" id="fStatExpense">0 ₺</h3>
+                </div>
+            </div>
+
+            <div class="detail-tabs">
+                <button class="d-tab-btn active" id="btn-tab-ops" onclick="switchDetailTab('ops')">🌾 Tohum, Gübre & İlaç</button>
+                <button class="d-tab-btn" id="btn-tab-fin" onclick="switchDetailTab('fin')">💰 Satış, Gelir & Giderler</button>
+            </div>
+
+            <!-- SEKME 1: SAHA İŞLEMLERİ -->
+            <div class="d-tab-pane active" id="pane-ops">
+                <div class="form-box">
+                    <h4>+ Yeni Uygulama Kaydı Ekle</h4>
+                    <form onsubmit="addFieldOperation(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Tarih</label>
+                                <input type="date" id="opDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Tohum Cinsi</label>
+                                <input type="text" id="opSeedType" placeholder="Örn: Ceyhan">
+                            </div>
+                            <div class="form-group">
+                                <label>Tohum (Dönüme Kg)</label>
+                                <input type="number" id="opSeedPerDa" placeholder="Örn: 22" step="0.1">
+                            </div>
+                            <div class="form-group">
+                                <label>Katı Gübre Cinsi</label>
+                                <input type="text" id="opFertType" placeholder="Örn: 20.20.0">
+                            </div>
+                            <div class="form-group">
+                                <label>Katı Gübre (Dönüme Kg)</label>
+                                <input type="number" id="opFertPerDa" placeholder="Örn: 25" step="0.1">
+                            </div>
+                            <div class="form-group">
+                                <label>Sıvı/Yaprak Gübresi</label>
+                                <input type="text" id="opLiquidFert" placeholder="Örn: Çinko">
+                            </div>
+                            <div class="form-group">
+                                <label>İlaçlama Notu</label>
+                                <input type="text" id="opPesticide" placeholder="Örn: Ot ilacı">
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="height: 38px;">Kaydı Ekle</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tarih</th>
+                                <th>Tohum (Dönüm | Toplam)</th>
+                                <th>Katı Gübre (Dönüm | Toplam)</th>
+                                <th>Sıvı Gübre</th>
+                                <th>İlaçlama</th>
+                                <th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fieldOpsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SEKME 2: FİNANS İŞLEMLERİ -->
+            <div class="d-tab-pane" id="pane-fin">
+                <div class="form-box">
+                    <h4>+ Yeni Gelir / Gider / Hasat Satışı</h4>
+                    <form onsubmit="addFieldFinance(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Tarih</label>
+                                <input type="date" id="finDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label>İşlem Türü</label>
+                                <select id="finType" required onchange="handleFinanceTypeChange()">
+                                    <option value="Gelir">Gelir (+)</option>
+                                    <option value="Gider">Gider (-)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Kategori</label>
+                                <select id="finCategory" required onchange="handleCategoryChange()"></select>
+                            </div>
+
+                            <div class="form-group" id="groupCropKg" style="display: none;">
+                                <label>Satılan Miktar (Kg)</label>
+                                <input type="number" id="finCropKg" placeholder="Örn: 24000" step="1" oninput="calculateCropTotal()">
+                            </div>
+                            <div class="form-group" id="groupCropPrice" style="display: none;">
+                                <label>Kg Satış Fiyatı (₺)</label>
+                                <input type="number" id="finCropPrice" placeholder="Örn: 9.50" step="0.01" oninput="calculateCropTotal()">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Açıklama</label>
+                                <input type="text" id="finDesc" placeholder="Örn: Pancar teslimatı" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Toplam Tutar (₺)</label>
+                                <input type="number" id="finAmount" placeholder="0.00" step="0.01" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="height: 38px;">Ekle</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tarih</th>
+                                <th>Tür</th>
+                                <th>Kategori</th>
+                                <th>Miktar / Kg Fiyatı</th>
+                                <th>Açıklama</th>
+                                <th>Tutar</th>
+                                <th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fieldFinBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
