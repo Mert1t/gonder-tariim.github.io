@@ -1,4 +1,4 @@
-    window.farmData = [];
+window.farmData = [];
     window.currentSelectedFieldId = null;
 
     const incomeCategories = ["Mahsul Satışı", "Tarla Kira Geliri", "Devlet Desteği", "Diğer Gelir"];
@@ -69,13 +69,27 @@
         handleCategoryChange();
     }
 
+    function needsKg(type, category) {
+        return (type === "Gelir" && category === "Mahsul Satışı") ||
+               (type === "Gider" && (category === "Tohum Masrafı" || category === "Gübre Masrafı (Katı/Sıvı)"));
+    }
+
+    function kgLabels(type) {
+        return type === "Gelir"
+            ? ["Satılan Miktar (Kg)", "Kg Satış Fiyatı (₺)"]
+            : ["Alınan Miktar (Kg)", "Kg Alış Fiyatı (₺)"];
+    }
+
     function handleCategoryChange() {
         const type = document.getElementById('finType').value;
         const category = document.getElementById('finCategory').value;
-        const isCropSale = (type === "Gelir" && category === "Mahsul Satışı");
+        const show = needsKg(type, category);
+        const [kgText, priceText] = kgLabels(type);
 
-        document.getElementById('groupCropKg').style.display = isCropSale ? "flex" : "none";
-        document.getElementById('groupCropPrice').style.display = isCropSale ? "flex" : "none";
+        document.querySelector('#groupCropKg label').innerText = kgText;
+        document.querySelector('#groupCropPrice label').innerText = priceText;
+        document.getElementById('groupCropKg').style.display = show ? "flex" : "none";
+        document.getElementById('groupCropPrice').style.display = show ? "flex" : "none";
     }
 
     function calculateCropTotal() {
@@ -232,9 +246,13 @@
     function handleEditCategoryChange() {
         const type = document.getElementById('editFinType').value;
         const category = document.getElementById('editFinCategory').value;
-        const isCropSale = (type === "Gelir" && category === "Mahsul Satışı");
+        const show = needsKg(type, category);
+        const [kgText, priceText] = kgLabels(type);
 
-        document.getElementById('groupEditCropKg').style.display = isCropSale ? "grid" : "none";
+        const labels = document.querySelectorAll('#groupEditCropKg label');
+        labels[0].innerText = kgText;
+        labels[1].innerText = priceText;
+        document.getElementById('groupEditCropKg').style.display = show ? "grid" : "none";
     }
 
     function calculateEditCropTotal() {
@@ -332,7 +350,7 @@
                     <td>${f.date}</td>
                     <td><span style="font-weight:700; color:${f.type === 'Gelir' ? 'var(--success)' : 'var(--danger)'};">${f.type}</span></td>
                     <td>${f.category}</td>
-                    <td>${f.cropKg > 0 ? `${(f.cropKg / 1000).toFixed(1)} Ton (${f.cropPrice} ₺/kg)` : '-'}</td>
+                    <td>${f.cropKg > 0 ? (f.type === 'Gelir' ? (f.cropKg / 1000).toFixed(1) + ' Ton' : f.cropKg.toLocaleString('tr-TR') + ' kg') + (f.cropPrice > 0 ? ' (' + f.cropPrice + ' ₺/kg)' : '') : '-'}</td>
                     <td>${f.desc}</td>
                     <td><strong>${f.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</strong></td>
                     <td>
