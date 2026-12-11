@@ -74,22 +74,47 @@ window.farmData = [];
                (type === "Gider" && (category === "Tohum Masrafı" || category === "Gübre Masrafı (Katı/Sıvı)"));
     }
 
-    function kgLabels(type) {
-        return type === "Gelir"
-            ? ["Satılan Miktar (Kg)", "Kg Satış Fiyatı (₺)"]
-            : ["Alınan Miktar (Kg)", "Kg Alış Fiyatı (₺)"];
+    function isSeedExpense(type, category) {
+        return type === "Gider" && category === "Tohum Masrafı";
+    }
+
+    // Seçili tarlanın "Tohum, Gübre & İlaç" sekmesindeki toplam tohum miktarı (kg)
+    function getCurrentSeedTotalKg() {
+        const field = window.farmData.find(f => f.id === window.currentSelectedFieldId);
+        if (!field) return 0;
+        const perDa = (field.operations || []).reduce((s, o) => s + (parseFloat(o.seedPerDa) || 0), 0);
+        return Math.round(perDa * (parseFloat(field.area) || 0));
+    }
+
+    function kgLabels(type, category) {
+        if (type === "Gelir") return ["Satılan Miktar (Kg)", "Kg Satış Fiyatı (₺)"];
+        if (isSeedExpense(type, category)) {
+            return [
+                getCurrentSeedTotalKg() > 0 ? "Toplam Tohum (Kg) - tarla kaydından" : "Toplam Tohum (Kg) - kayıt yok, elle girin",
+                "Tohum Kg Fiyatı (₺)"
+            ];
+        }
+        return ["Alınan Miktar (Kg)", "Kg Alış Fiyatı (₺)"];
     }
 
     function handleCategoryChange() {
         const type = document.getElementById('finType').value;
         const category = document.getElementById('finCategory').value;
         const show = needsKg(type, category);
-        const [kgText, priceText] = kgLabels(type);
+        const [kgText, priceText] = kgLabels(type, category);
 
         document.querySelector('#groupCropKg label').innerText = kgText;
         document.querySelector('#groupCropPrice label').innerText = priceText;
         document.getElementById('groupCropKg').style.display = show ? "flex" : "none";
         document.getElementById('groupCropPrice').style.display = show ? "flex" : "none";
+
+        // Kategori değişince eski kg/fiyat kalmasın; tohum masrafında kg tarla kaydından gelsin
+        document.getElementById('finCropKg').value = '';
+        document.getElementById('finCropPrice').value = '';
+        if (isSeedExpense(type, category)) {
+            const seedKg = getCurrentSeedTotalKg();
+            if (seedKg > 0) document.getElementById('finCropKg').value = seedKg;
+        }
     }
 
     function calculateCropTotal() {
@@ -247,12 +272,20 @@ window.farmData = [];
         const type = document.getElementById('editFinType').value;
         const category = document.getElementById('editFinCategory').value;
         const show = needsKg(type, category);
-        const [kgText, priceText] = kgLabels(type);
+        const [kgText, priceText] = kgLabels(type, category);
 
         const labels = document.querySelectorAll('#groupEditCropKg label');
         labels[0].innerText = kgText;
         labels[1].innerText = priceText;
         document.getElementById('groupEditCropKg').style.display = show ? "grid" : "none";
+
+        // Kategori değişince eski kg/fiyat kalmasın; tohum masrafında kg tarla kaydından gelsin
+        document.getElementById('editFinCropKg').value = '';
+        document.getElementById('editFinCropPrice').value = '';
+        if (isSeedExpense(type, category)) {
+            const seedKg = getCurrentSeedTotalKg();
+            if (seedKg > 0) document.getElementById('editFinCropKg').value = seedKg;
+        }
     }
 
     function calculateEditCropTotal() {
@@ -277,7 +310,7 @@ window.farmData = [];
         document.getElementById('editFinCategory').value = fin.category;
         handleEditCategoryChange();
 
-        document.getElementById('editFinCropKg').value = fin.cropKg || '';
+        document.getElementById('editFinCropKg').value = fin.cropKg || (isSeedExpense(fin.type, fin.category) ? (getCurrentSeedTotalKg() || '') : '');
         document.getElementById('editFinCropPrice').value = fin.cropPrice || '';
         document.getElementById('editFinDesc').value = fin.desc || '';
         document.getElementById('editFinAmount').value = fin.amount || '';
@@ -369,6 +402,9 @@ window.farmData = [];
 
         document.getElementById('btn-tab-' + tabKey).classList.add('active');
         document.getElementById('pane-' + tabKey).classList.add('active');
+
+        // Gelir/Gider sekmesine geçince tohum miktarı güncel kayıtlardan yeniden alınsın
+        if (tabKey === 'fin') handleCategoryChange();
     }
 
     function addFieldOperation(e) {
